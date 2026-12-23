@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>Morse</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #101114;
+      color: #f1f1f1;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { width: min(100%, 620px); }
+    h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: .04em; }
+    p { margin: 0 0 24px; color: #92949d; }
+    label { display: block; margin: 18px 0 8px; color: #c6c7ce; font-size: .9rem; }
+    textarea {
+      width: 100%; min-height: 135px; resize: vertical; padding: 14px;
+      border: 1px solid #30323a; border-radius: 10px;
+      background: #191b20; color: #f1f1f1; font: 15px/1.6 ui-monospace, monospace;
+      outline: none;
+    }
+    textarea:focus { border-color: #858bff; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button {
+      border: 1px solid #383a44; border-radius: 8px; padding: 10px 15px;
+      background: #242630; color: white; cursor: pointer; font: inherit;
+    }
+    button.primary { background: #666cff; border-color: #666cff; }
+    button:hover { filter: brightness(1.12); }
+    #status { min-height: 24px; margin-top: 10px; color: #a9abb5; font-size: .85rem; }
+    footer { margin-top: 28px; color: #686b75; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>MORSE</h1>
+    <p>A simple text and Morse code translator.</p>
+
+    <label for="input">Input</label>
+    <textarea id="input" placeholder="Type text or Morse code here..."></textarea>
+
+    <div class="buttons">
+      <button class="primary" id="toMorse">Text → Morse</button>
+      <button class="primary" id="toText">Morse → Text</button>
+      <button id="copy">Copy output</button>
+      <button id="clear">Clear</button>
+    </div>
+
+    <label for="output">Output</label>
+    <textarea id="output" readonly placeholder="Your translation will appear here..."></textarea>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <footer>Letters are separated by spaces. Words are separated by /.</footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const MORSE = {
+      A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.",
+      G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..",
+      M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.",
+      S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-",
+      Y: "-.--", Z: "--..",
+      "0": "-----", "1": ".----", "2": "..---", "3": "...--",
+      "4": "....-", "5": ".....", "6": "-....", "7": "--...",
+      "8": "---..", "9": "----.",
+      ".": ".-.-.-", ",": "--..--", "?": "..--..", "'": ".----.",
+      "!": "-.-.--", "/": "-..-.", "(": "-.--.", ")": "-.--.-",
+      "&": ".-...", ":": "---...", ";": "-.-.-.", "=": "-...-",
+      "+": ".-.-.", "-": "-....-", "_": "..--.-", '"': ".-..-.",
+      "$": "...-..-", "@": ".--.-."
+    };
+
+    const REVERSE = Object.fromEntries(
+      Object.entries(MORSE).map(([character, code]) => [code, character])
+    );
+
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
+
+    function textToMorse(value) {
+      return value.toUpperCase().split(/\s+/).map(word =>
+        [...word].map(character => MORSE[character] || (character === " " ? "" : "?")).join(" ")
+      ).join(" / ");
+    }
+
+    function morseToText(value) {
+      return value.trim().split(/\s*\/\s*/).map(word => {
+        if (!word.trim()) return "";
+        return word.trim().split(/\s+/).map(code => REVERSE[code] || "?").join("");
+      }).join(" ");
+    }
+
+    document.getElementById("toMorse").addEventListener("click", () => {
+      output.value = textToMorse(input.value);
+      status.textContent = "Converted to Morse code.";
+    });
+
+    document.getElementById("toText").addEventListener("click", () => {
+      output.value = morseToText(input.value);
+      status.textContent = "Converted to text.";
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      if (!output.value) {
+        status.textContent = "There is no output to copy.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = "Output copied.";
+      } catch {
+        output.focus();
+        output.select();
+        status.textContent = "Select the output and copy it manually.";
+      }
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      input.value = "";
+      output.value = "";
+      status.textContent = "";
+      input.focus();
+    });
+  </script>
+</body>
+</html>
